@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIM Inventory Management System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Firebase Configuration Component
+        const FirebaseSetup = ({ onConfigured }) => {
+            const [config, setConfig] = useState({
+                apiKey: '',
+                authDomain: '',
+                databaseURL: '',
+                projectId: '',
+                storageBucket: '',
+                messagingSenderId: '',
+                appId: ''
+            });
+            const [showInstructions, setShowInstructions] = useState(false);
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                try {
+                    firebase.initializeApp(config);
+                    localStorage.setItem('firebaseConfig', JSON.stringify(config));
+                    onConfigured();
+                } catch (error) {
+                    alert('Configuration error: ' + error.message);
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center p-4">
+                    <div className="bg-white p-8 rounded-lg shadow-2xl max-w-2xl w-full max-h-screen overflow-y-auto">
+                        <h1 className="text-3xl font-bold text-center mb-6 text-gray-800">
+                            Firebase Configuration Required
+                        </h1>
+                        
+                        <button
+                            onClick={() => setShowInstructions(!showInstructions)}
+                            className="w-full bg-blue-100 text-blue-700 p-3 rounded mb-4 hover:bg-blue-200"
+                        >
+                            {showInstructions ? '▼' : '▶'} How to Get Firebase Configuration
+                        </button>
+
+                        {showInstructions && (
+                            <div className="bg-gray-50 p-4 rounded mb-4 text-sm space-y-2">
+                                <p className="font-bold">Step-by-Step Guide:</p>
+                                <ol className="list-decimal ml-4 space-y-2">
+                                    <li>Go to <a href="https://console.firebase.google.com" target="_blank" className="text-blue-600 underline">Firebase Console</a></li>
+                                    <li>Click "Add Project" or select existing project</li>
+                                    <li>Give your project a name (e.g., "sim-inventory")</li>
+                                    <li>Click on "Web" icon (&lt;/&gt;) to add web app</li>
+                                    <li>Register your app with a nickname</li>
+                                    <li>Copy the configuration values shown</li>
+                                    <li>Go to "Realtime Database" in left menu</li>
+                                    <li>Click "Create Database"</li>
+                                    <li>Choose location and start in "Test Mode"</li>
+                                    <li>Paste your config values below</li>
+                                </ol>
+                                <p className="text-orange-600 font-semibold mt-2">
+                                    ⚠️ Important: Enable "Realtime Database" not "Firestore"
+                                </p>
+                            </div>
+                        )}
+
+                        <form onSubmit={handleSubmit} className="space-y-3">
+                            <input
+                                className="w-full border p-3 rounded"
+                                placeholder="API Key *"
+                                value={config.apiKey}
+                                onChange={e => setConfig({...config, apiKey: e.target.value})}
+                                required
+                            />
+                            <input
+                                className="w-full border p-3 rounded"
+                                placeholder="Auth Domain *"
+                                value={config.authDomain}
+                                onChange={e => setConfig({...config, authDomain: e.target.value})}
+                                required
+                            />
+                            <input
+                                className="w-full border p-3 rounded"
+                                placeholder="Database URL *"
+                                value={config.databaseURL}
+                                onChange={e => setConfig({...config, databaseURL: e.target.value})}
+                                required
+                            />
+                            <input
+                                className="w-full border p-3 rounded"
+                                placeholder="Project ID *"
+                                value={config.projectId}
+                                onChange={e => setConfig({...config, projectId: e.target.value})}
+                                required
+                            />
+                            <input
+                                className="w-full border p-3 rounded"
+                                placeholder="Storage Bucket"
+                                value={config.storageBucket}
+                                onChange={e => setConfig({...config, storageBucket: e.target.value})}
+                            />
+                            <input
+                                className="w-full border p-3 rounded"
+                                placeholder="Messaging Sender ID"
+                                value={config.messagingSenderId}
+                                onChange={e => setConfig({...config, messagingSenderId: e.target.value})}
+                            />
+                            <input
+                                className="w-full border p-3 rounded"
+                                placeholder="App ID"
+                                value={config.appId}
+                                onChange={e => setConfig({...config, appId: e.target.value})}
+                            />
+                            
+                            <button
+                                type="submit"
+                                className="w-full bg-green-600 text-white p-3 rounded hover:bg-green-700 font-semibold"
+                            >
+                                Connect to Firebase
+                            </button>
+                        </form>
+
+                        <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded">
+                            <p className="text-sm text-yellow-800">
+                                <strong>Note:</strong> This configuration will be saved in your browser. 
+                                Firebase is 100% free for small businesses (50GB storage, 100k simultaneous connections).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Main Application
+        const App = () => {
+            const [firebaseReady, setFirebaseReady] = useState(false);
+            const [currentUser, setCurrentUser] = useState(null);
+            const [loginForm, setLoginForm] = useState({ username: '', password: '' });
+            const [loading, setLoading] = useState(true);
+            
+            const [employees, setEmployees] = useState([]);
+            const [employeeTypes, setEmployeeTypes] = useState(['Sales', 'Manager', 'Supervisor', 'Admin']);
+            const [categories, setCategories] = useState([]);
+            const [houseStock, setHouseStock] = useState([]);
+            const [employeeStock, setEmployeeStock] = useState([]);
+            const [soldToRetailer, setSoldToRetailer] = useState([]);
+            const [history, setHistory] = useState([]);
+            
+            const [activeTab, setActiveTab] = useState('dashboard');
+
+            useEffect(() => {
+                const savedConfig = localStorage.getItem('firebaseConfig');
+                if (savedConfig && !firebase.apps.length) {
+                    try {
+                        firebase.initializeApp(JSON.parse(savedConfig));
+                        setFirebaseReady(true);
+                    } catch (error) {
+                        console.error('Firebase init error:', error);
+                    }
+                } else if (firebase.apps.length > 0) {
+                    setFirebaseReady(true);
+                }
+            }, []);
+
+            useEffect(() => {
+                if (!firebaseReady) return;
+
+                const db = firebase.database();
+                
+                const initAdmin = async () => {
+                    const snapshot = await db.ref('employees').once('value');
+                    if (!snapshot.exists()) {
+                        const adminId = 'admin_' + Date.now();
+                        await db.ref('employees/' + adminId).set({
+                            id: adminId,
+                            name: 'System Admin',
+                            username: 'admin',
+                            password: 'admin123',
+                            role: 'admin',
+                            employeeType: 'Admin',
+                            mobile: '',
+                            uniqueId1: 'ADM001',
+                            uniqueId2: 'ADM001',
+                            permissions: []
+                        });
+                    }
+                };
+
+                initAdmin();
+
+                const employeesRef = db.ref('employees');
+                employeesRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    setEmployees(data ? Object.values(data) : []);
+                    setLoading(false);
+                });
+
+                const categoriesRef = db.ref('categories');
+                categoriesRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    setCategories(data ? Object.values(data) : []);
+                });
+
+                const houseStockRef = db.ref('houseStock');
+                houseStockRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    setHouseStock(data ? Object.values(data) : []);
+                });
+
+                const employeeStockRef = db.ref('employeeStock');
+                employeeStockRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    setEmployeeStock(data ? Object.values(data) : []);
+                });
+
+                const soldRef = db.ref('soldToRetailer');
+                soldRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    setSoldToRetailer(data ? Object.values(data) : []);
+                });
+
+                const historyRef = db.ref('history').orderByChild('timestamp').limitToLast(100);
+                historyRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    setHistory(data ? Object.values(data).reverse() : []);
+                });
+
+                return () => {
+                    employeesRef.off();
+                    categoriesRef.off();
+                    houseStockRef.off();
+                    employeeStockRef.off();
+                    soldRef.off();
+                    historyRef.off();
+                };
+            }, [firebaseReady]);
+
+            const addHistory = (action, details) => {
+                if (!firebaseReady || !currentUser) return;
+                
+                const db = firebase.database();
+                const historyId = 'hist_' + Date.now();
+                db.ref('history/' + historyId).set({
+                    id: historyId,
+                    timestamp: Date.now(),
+                    date: new Date().toISOString(),
+                    user: currentUser.name,
+                    userId: currentUser.id,
+                    action,
+                    details
+                });
+            };
+
+            const handleLogin = () => {
+                const user = employees.find(e => 
+                    e.username === loginForm.username && e.password === loginForm.password
+                );
+                if (user) {
+                    setCurrentUser(user);
+                    setLoginForm({ username: '', password: '' });
+                } else {
+                    alert('Invalid credentials');
+                }
+            };
+
+            const handleLogout = () => {
+                setCurrentUser(null);
+                setActiveTab('dashboard');
+            };
+
+            const exportToCSV = (data, filename) => {
+                if (data.length === 0) {
+                    alert('No data to export');
+                    return;
+                }
+                const headers = Object.keys(data[0]).join(',');
+                const rows = data.map(item => Object.values(item).map(v => `"${v}"`).join(',')).join('\n');
+                const csv = headers + '\n' + rows;
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${filename}_${new Date().toISOString().split('T')[0]}.csv`;
+                a.click();
+            };
+
+            const Dashboard = () => {
+                const totalHouseStock = houseStock.length;
+                const totalEmployeeStock = employeeStock.length;
+                const totalSold = soldToRetailer.length;
+                const totalValue = soldToRetailer.reduce((sum, item) => sum + (item.price || 0), 0);
+
+                return (
+                    <div className="p-6">
+                        <h2 className="text-3xl font-bold mb-6">Dashboard</h2>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div className="bg-blue-100 p-6 rounded-lg shadow">
+                                <h3 className="text-lg font-semibold text-blue-800">House Stock</h3>
+                                <p className="text-3xl font-bold text-blue-600">{totalHouseStock}</p>
+                            </div>
+                            <div className="bg-green-100 p-6 rounded-lg shadow">
+                                <h3 className="text-lg font-semibold text-green-800">Employee Stock</h3>
+                                <p className="text-3xl font-bold text-green-600">{totalEmployeeStock}</p>
+                            </div>
+                            <div className="bg-purple-100 p-6 rounded-lg shadow">
+                                <h3 className="text-lg font-semibold text-purple-800">Sold Items</h3>
+                                <p className="text-3xl font-bold text-purple-600">{totalSold}</p>
+                            </div>
+                            <div className="bg-yellow-100 p-6 rounded-lg shadow">
+                                <h3 className="text-lg font-semibold text-yellow-800">Total Sales</h3>
+                                <p className="text-3xl font-bold text-yellow-600">৳{totalValue.toFixed(2)}</p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            const EmployeeRegistration = () => {
+                const [form, setForm] = useState({
+                    name: '', mobile: '', uniqueId1: '', uniqueId2: '',
+                    employeeType: employeeTypes[0] || '',
+                    username: '', password: ''
+                });
+
+                const handleSubmit = async () => {
+                    if (!form.name || !form.username || !form.password) {
+                        alert('Please fill required fields');
+                        return;
+                    }
+                    
+                    const db = firebase.database();
+                    const employeeId = 'emp_' + Date.now();
+                    
+                    await db.ref('employees/' + employeeId).set({
+                        ...form,
+                        id: employeeId,
+                        role: 'user',
+                        permissions: []
+                    });
+                    
+                    addHistory('Employee Registered', `${form.name} (${form.employeeType})`);
+                    setForm({ name: '', mobile: '', uniqueId1: '', uniqueId2: '', employeeType: employeeTypes[0] || '', username: '', password: '' });
+                    alert('Employee registered successfully');
+                };
+
+                return (
+                    <div className="p-6 bg-white rounded-lg shadow">
+                        <h2 className="text-2xl font-bold mb-4">Employee Registration</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <input className="border p-2 rounded" placeholder="Name *" value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+                            <input className="border p-2 rounded" placeholder="Mobile Number" value={form.mobile} onChange={e => setForm({...form, mobile: e.target.value})} />
+                            <input className="border p-2 rounded" placeholder="Unique ID 1" value={form.uniqueId1} onChange={e => setForm({...form, uniqueId1: e.target.value})} />
+                            <input className="border p-2 rounded" placeholder="Unique ID 2" value={form.uniqueId2} onChange={e => setForm({...form, uniqueId2: e.target.value})} />
+                            <select className="border p-2 rounded" value={form.employeeType} onChange={e => setForm({...form, employeeType: e.target.value})}>
+                                {employeeTypes.map(type => <option key={type}>{type}</option>)}
+                            </select>
+                            <input className="border p-2 rounded" placeholder="Username *" value={form.username} onChange={e => setForm({...form, username: e.target.value})} />
+                            <input className="border p-2 rounded" type="password" placeholder="Password *" value={form.password} onChange={e => setForm({...form, password: e.target.value})} />
+                        </div>
+                        <button className="mt-4 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700" onClick={handleSubmit}>
+                            Register Employee
+                        </button>
+                    </div>
+                );
+            };
+
+            const CategoryManagement = () => {
+                const [showForm, setShowForm] = useState(false);
+                const [form, setForm] = useState({ name: '', subcategories: '', brands: '' });
+
+                const handleAdd = async () => {
+                    if (!form.name) {
+                        alert('Category name required');
+                        return;
+                    }
+                    const db = firebase.database();
+                    const categoryId = 'cat_' + Date.now();
+                    await db.ref('categories/' + categoryId).set({
+                        id: categoryId,
+                        name: form.name,
+                        subcategories: form.subcategories.split(',').map(s => s.trim()).filter(s => s),
+                        brands: form.brands.split(',').map(s => s.trim()).filter(s => s)
+                    });
+                    addHistory('Category Added', form.name);
+                    setForm({ name: '', subcategories: '', brands: '' });
+                    setShowForm(false);
+                };
+
+                const handleDelete = async (catId) => {
+                    if (confirm('Delete this category?')) {
+                        await firebase.database().ref('categories/' + catId).remove();
+                        addHistory('Category Deleted', 'Category removed');
+                    }
+                };
+
+                return (
+                    <div className="p-6 bg-white rounded-lg shadow">
+                        <div className="flex justify-between items-center mb-4">
+                            <h2 className="text-2xl font-bold">Product Categories</h2>
+                            <button className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700" onClick={() => setShowForm(!showForm)}>
+                                {showForm ? 'Cancel' : '+ Add Category'}
+                            </button>
+                        </div>
+                        {showForm && (
+                            <div className="mb-6 p-4 bg-gray-50 rounded">
+                                <input className="w-full border p-2 rounded mb-2" placeholder="Category Name *" value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+                                <input className="w-full border p-2 rounded mb-2" placeholder="Subcategories (comma separated)" value={form.subcategories} onChange={e => setForm({...form, subcategories: e.target.value})} />
+                                <input className="w-full border p-2 rounded mb-2" placeholder="Brands (comma separated)" value={form.brands} onChange={e => setForm({...form, brands: e.target.value})} />
+                                <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700" onClick={handleAdd}>Save Category</button>
+                            </div>
+                        )}
+                        <div className="space-y-2">
+                            {categories.map(cat => (
+                                <div key={cat.id} className="border p-4 rounded flex justify-between items-start">
+                                    <div>
+                                        <h3 className="font-bold">{cat.name}</h3>
+                                        <p className="text-sm text-gray-600">Subcategories: {cat.subcategories?.join(', ') || 'None'}</p>
+                                        <p className="text-sm text-gray-600">Brands: {cat.brands?.join(', ') || 'None'}</p>
+                                    </div>
+                                    <button className="text-red-600 hover:text-red-800" onClick={() => handleDelete(cat.id)}>Delete</button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            };
+
+            const StockManagement = () => {
+                const [entryType, setEntryType] = useState('single');
+                const [form, setForm] = useState({ category: '', subcategory: '', brand: '', price: '', serialStart: '', serialEnd: '' });
+                const selectedCategory = categories.find(c => c.id === form.category);
+
+                const handleAddStock = async () => {
+                    if (!form.category || !form.price || !form.serialStart) {
+                        alert('Please fill required fields');
+                        return;
+                    }
+                    const db = firebase.database();
+                    const start = parseInt(form.serialStart);
+                    const end = entryType === 'multiple' ? parseInt(form.serialEnd) : start;
+                    if (entryType === 'multiple' && (!form.serialEnd || end < start)) {
+                        alert('Invalid serial range');
+                        return;
+                    }
+                    const count = end - start + 1;
+                    const totalCost = count * parseFloat(form.price);
+                    for (let serial = start; serial <= end; serial++) {
+                        const stockId = 'stock_' + Date.now() + '_' + serial;
+                        await db.ref('houseStock/' + stockId).set({
+                            id: stockId,
+                            category: selectedCategory.name,
+                            subcategory: form.subcategory,
+                            brand: form.brand,
+                            price: parseFloat(form.price),
+                            serial: serial.toString(),
+                            dateAdded: new Date().toISOString(),
+                            timestamp: Date.now()
+                        });
+                    }
+                    addHistory('Stock Added to House', `${count} items, Total: ৳${totalCost}`);
+                    alert(`Added ${count} items. Total Cost: ৳${totalCost}`);
+                    setForm({ ...form, serialStart: '', serialEnd: '' });
+                };
+
+                return (
+                    <div className="p-6 bg-white rounded-lg shadow">
+                        <h2 className="text-2xl font-bold mb-4">Add House Stock</h2>
+                        <div className="mb-4">
+                            <button className={`mr-2 px-4 py-2 rounded ${entryType === 'single' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`} onClick={() => setEntryType('single')}>Single Entry</button>
+                            <button className={`px-4 py-2 rounded ${entryType === 'multiple' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`} onClick={() => setEntryType('multiple')}>Multiple Entry</button>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <select className="border p-2 rounded" value={form.category} onChange={e => setForm({...form, category: e.target.value, subcategory: '', brand: ''})}>
+                                <option value="">Select Category</option>
+                                {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                            </select>
+                            {selectedCategory && (
+                                <>
+                                    <select className="border p-2 rounded" value={form.subcategory} onChange={e => setForm({...form, subcategory: e.target.value})}>
+                                        <option value="">Select Subcategory</option>
+                                        {selectedCategory.subcategories?.map(sub => <option key={sub}>{sub}</option>)}
+                                    </select>
+                                    <select className="border p-2 rounded" value={form.brand} onChange={e => setForm({...form, brand: e.target.value})}>
+                                        <option value="">Select Brand</option>
+                                        {selectedCategory.brands?.map(brand => <option key={brand}>{brand}</option>)}
+                                    </select>
+                                </>
+                            )}
+                            <input className="border p-2 rounded" placeholder="Price *" type="number" value={form.price} onChange={e => setForm({...form, price: e.target.value})} />
+                            <input className="border p-2 rounded" placeholder={entryType === 'single' ? 'Serial Number *' : 'Start Serial *'} value={form.serialStart} onChange={e => setForm({...form, serialStart: e.target.value})} />
+                            {entryType === 'multiple' && (
+                                <input className="border p-2 rounded" placeholder="End Serial *" value={form.serialEnd} onChange={e => setForm({...form, serialEnd: e.target.value})} />
+                            )}
+                        </div>
+                        <button className="mt-4 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700" onClick={handleAddStock}>Add Stock</button>
+                    </div>
+                );
+            };
+
+            const StockAllocation = () => {
+                const [selectedEmployee, setSelectedEmployee] = useState('');
+                const [selectedItems, setSelectedItems] = useState([]);
+                const [searchSerial, setSearchSerial] = useState('');
+
+                const handleAllocate = async () => {
+                    if (!selectedEmployee || selectedItems.length === 0) {
+                        alert('Select employee and items');
+                        return;
+                    }
+                    const db = firebase.database();
+                    const employee = employees.find(e => e.id === selectedEmployee);
+                    for (const item of selectedItems) {
+                        await db.ref('houseStock/' + item.id).remove();
+                        const empStockId = 'empstock_' + Date.now() + '_' + item.serial;
+                        await db.ref('employeeStock/' + empStockId).set({
+                            ...item,
+                            id: empStockId,
+                            employeeId: selectedEmployee,
+                            employeeName: employee.name,
+                            allocatedDate: new Date().toISOString()
+                        });
+                    }
+                    addHistory('Stock Allocated', `${selectedItems.length} items to ${employee.name}`);
+                    alert(`Allocated ${selectedItems.length} items to ${employee.name}`);
+                    setSelectedItems([]);
+                    setSearchSerial('');
+                };
+
+                const addItemBySerial = () => {
+                    const item = houseStock.find(s => s.serial === searchSerial);
+                    if (item && !selectedItems.find(i => i.id === item.id)) {
+                        setSelectedItems([...selectedItems, item]);
+                        setSearchSerial('');
+                    } else {
+                        alert('Item not found or already selected');
+                    }
+                };
+
+                return (
+                    <div className="p-6 bg-white rounded-lg shadow">
+                        <h2 className="text-2xl font-bold mb-4">Allocate Stock to Employee</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <select className="border p-2 rounded" value={selectedEmployee} onChange={e => setSelectedEmployee(e.target.value)}>
+                                <option value="">Select Employee</option>
+                                {employees.filter(e => e.role !== 'admin').map(emp => (
+                                    <option key={emp.id} value={emp.id}>{emp.name} ({emp.employeeType})</option>
+                                ))}
+                            </select>
+                            <div className="flex gap-2">
+                                <input className="border p-2 rounded flex-1" placeholder="Enter Serial Number" value={searchSerial} onChange={e => setSearchSerial(e.target.value)} onKeyPress={e => e.key === 'Enter' && addItemBySerial()} />
+                                <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700" onClick={addItemBySerial}>Add</button>
+                            </div>
+                        </div>
+                        {selectedItems.length > 0 && (
+                            <div className="mb-4">
+                                <h3 className="font-bold mb-2">Selected Items ({selectedItems.length})</h3>
+                                <div className="space-y-1 max-h-40 overflow-y-auto">
+                                    {selectedItems.map(item => (
+                                        <div key={item.id} className="flex justify-between bg-gray-50 p-2 rounded">
+                                            <span>{item.category} - Serial: {item.serial}</span>
+                                            <button className="text-red-600" onClick={() => setSelectedItems(selectedItems.filter(i => i.id !== item.id))}>Remove</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        <button className="bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700" onClick={handleAllocate} disabled={!selectedEmployee || selectedItems.length === 0}>
+                            Allocate to Employee
+                        </button>
+                    </div>
+                );
+            };
+
+            const SellToRetailer = () => {
+                const [selectedItems, setSelectedItems] = useState([]);
+                const [searchSerial, setSearchSerial] = useState('');
+                const [retailerName, setRetailerName] = useState('');
+                const myStock = employeeStock.filter(s => s.employeeId === currentUser.id);
+
+                const handleSell = async () => {
+                    if (!retailerName || selectedItems.length === 0) {
+                        alert('Enter retailer name and select items');
+                        return;
+                    }
+                    const db = firebase.database();
+                    for (const item of selectedItems) {
+                        await db.ref('employeeStock/' + item.id).remove();
+                        const soldId = 'sold_' + Date.now() + '_' + item.serial;
+                        await db.ref('soldToRetailer/' + soldId).set({
+                            ...item,
+                            id: soldId,
+                            retailerName,
+                            soldBy: currentUser.name,
+                            soldById: currentUser.id,
+                            soldDate: new Date().toISOString(),
+                            timestamp: Date.now()
+                        });
+                    }
+                    addHistory('Sold to Retailer', `${selectedItems.length} items to ${retailerName}`);
+                    alert(`Sold ${selectedItems.length} items to ${retailerName}`);
+                    setSelectedItems([]);
+                    setRetailerName('');
+                    setSearchSerial('');
+                };
+
+                const addItemBySerial = () => {
+                    const item = myStock.find(s => s.serial === searchSerial);
+                    if (item && !selectedItems.find(i => i.id === item.id)) {
+                        setSelectedItems([...selectedItems, item]);
+                        setSearchSerial('');
+                    } else {
+                        alert('Item not found in your stock or already selected');
+                    }
+                };
+
+                return (
+                    <div className="p-6 bg-white rounded-lg shadow">
+                        <h2 className="text-2xl font-bold mb-4">Sell to Retailer</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <input className="border p-2 rounded" placeholder="Retailer Name *" value={retailerName} onChange={e => setRetailerName(e.target.value)} />
+                            <div className="flex gap-2">
+                                <input className="border p-2 rounded flex-1" placeholder="Enter Serial Number" value={searchSerial} onChange={e => setSearchSerial(e.target.value)} onKeyPress={e => e.key === 'Enter' && addItemBySerial()} />
+                                <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700" onClick={addItemBySerial}>Add</button>
+                            </div>
+                        </div>
+                        {selectedItems.length > 0 && (
+                            <div className="mb-4">
+                                <h3 className="font-bold mb-2">Selected Items ({selectedItems.length})</h3>
+                                <div className="space-y-1 max-h-40 overflow-y-auto">
+                                    {selectedItems.map(item => (
+                                        <div key={item.id} className="flex justify-between bg-gray-50 p-2 rounded">
+                                            <span>{item.category} - Serial: {item.serial} - ৳{item.price}</span>
+                                            <button className="text-red-600" onClick={() => setSelectedItems(selectedItems.filter(i => i.id !== item.id))}>Remove</button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <p className="mt-2 font-bold">Total: ৳{selectedItems.reduce((sum, i) => sum + (i.price || 0), 0)}</p>
+                            </div>
+                        )}
+                        <button className="bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700" onClick={handleSell} disabled={!retailerName || selectedItems.length === 0}>
+                            Sell to Retailer
+                        </button>
+                    </div>
+                );
+            };
+
+            const ViewStock = ({ stockType }) => {
+                let stockData = [];
+                let title = '';
+                
+                if (stockType === 'house') {
+                    stockData = houseStock;
+                    title = 'House Stock';
+                } else if (stockType === 'employee') {
+                    stockData = employeeStock;
+                    title = 'Employee Stock';
+                } else if (stockType === 'mystock') {
+                    stockData = employeeStock.filter(s => s.employeeId === currentUser.id);
+                    title = 'My Stock';
+                } else if (stockType === 'sold') {
+                    stockData = soldToRetailer;
+                    title = 'Sold to Retailer';
+                }
+
+                return (
+                    <div className="p-6 bg-white rounded-lg shadow">
+                        <div className="flex justify-between items-center mb-4">
+                            <h2 className="text-2xl font-bold">{title}</h2>
+                            <button className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700" onClick={() => exportToCSV(stockData, title.toLowerCase().replace(' ', '_'))}>
+                                Export to Excel
+                            </button>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse">
+                                <thead className="bg-gray-100">
+                                    <tr>
+                                        <th className="border p-2 text-left">Serial</th>
+                                        <th className="border p-2 text-left">Category</th>
+                                        <th className="border p-2 text-left">Subcategory</th>
+                                        <th className="border p-2 text-left">Brand</th>
+                                        <th className="border p-2 text-left">Price</th>
+                                        {stockType === 'employee' && <th className="border p-2 text-left">Employee</th>}
+                                        {stockType === 'sold' && <th className="border p-2 text-left">Retailer</th>}
+                                        {stockType === 'sold' && <th className="border p-2 text-left">Sold By</th>}
+                                        <th className="border p-2 text-left">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {stockData.map(item => (
+                                        <tr key={item.id} className="hover:bg-gray-50">
+                                            <td className="border p-2">{item.serial}</td>
+                                            <td className="border p-2">{item.category}</td>
+                                            <td className="border p-2">{item.subcategory}</td>
+                                            <td className="border p-2">{item.brand}</td>
+                                            <td className="border p-2">৳{item.price}</td>
+                                            {stockType === 'employee' && <td className="border p-2">{item.employeeName}</td>}
+                                            {stockType === 'sold' && <td className="border p-2">{item.retailerName}</td>}
+                                            {stockType === 'sold' && <td className="border p-2">{item.soldBy}</td>}
+                                            <td className="border p-2">{new Date(item.dateAdded || item.allocatedDate || item.soldDate).toLocaleDateString()}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            {stockData.length === 0 && <p className="text-center text-gray-500 mt-4">No items found</p>}
+                        </div>
+                    </div>
+                );
+            };
+
+            const HistoryView = () => {
+                const [filter, setFilter] = useState({ action: '', startDate: '', endDate: '' });
+                
+                const filteredHistory = history.filter(h => {
+                    if (filter.action && h.action !== filter.action) return false;
+                    if (filter.startDate && new Date(h.date) < new Date(filter.startDate)) return false;
+                    if (filter.endDate && new Date(h.date) > new Date(filter.endDate)) return false;
+                    return true;
+                });
+
+                return (
+                    <div className="p-6 bg-white rounded-lg shadow">
+                        <div className="flex justify-between items-center mb-4">
+                            <h2 className="text-2xl font-bold">History</h2>
+                            <button className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700" onClick={() => exportToCSV(filteredHistory, 'history')}>
+                                Export to Excel
+                            </button>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <select className="border p-2 rounded" value={filter.action} onChange={e => setFilter({...filter, action: e.target.value})}>
+                                <option value="">All Actions</option>
+                                <option value="Employee Registered">Employee Registered</option>
+                                <option value="Stock Added to House">Stock Added</option>
+                                <option value="Stock Allocated">Stock Allocated</option>
+                                <option value="Sold to Retailer">Sold to Retailer</option>
+                            </select>
+                            <input type="date" className="border p-2 rounded" value={filter.startDate} onChange={e => setFilter({...filter, startDate: e.target.value})} placeholder="Start Date" />
+                            <input type="date" className="border p-2 rounded" value={filter.endDate} onChange={e => setFilter({...filter, endDate: e.target.value})} placeholder="End Date" />
+                        </div>
+
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse">
+                                <thead className="bg-gray-100">
+                                    <tr>
+                                        <th className="border p-2 text-left">Date</th>
+                                        <th className="border p-2 text-left">User</th>
+                                        <th className="border p-2 text-left">Action</th>
+                                        <th className="border p-2 text-left">Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {filteredHistory.map(h => (
+                                        <tr key={h.id} className="hover:bg-gray-50">
+                                            <td className="border p-2">{new Date(h.date).toLocaleString()}</td>
+                                            <td className="border p-2">{h.user}</td>
+                                            <td className="border p-2">{h.action}</td>
+                                            <td className="border p-2">{h.details}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                );
+            };
+
+            const UserManagement = () => {
+                const [selectedEmployee, setSelectedEmployee] = useState(null);
+                const [editMode, setEditMode] = useState(false);
+
+                const handleRoleChange = async (empId, newRole) => {
+                    const db = firebase.database();
+                    await db.ref('employees/' + empId + '/role').set(newRole);
+                    addHistory('User Role Changed', `Employee role updated to ${newRole}`);
+                };
+
+                const handlePermissionToggle = async (empId, permission) => {
+                    const emp = employees.find(e => e.id === empId);
+                    const permissions = emp.permissions || [];
+                    const newPermissions = permissions.includes(permission)
+                        ? permissions.filter(p => p !== permission)
+                        : [...permissions, permission];
+                    
+                    const db = firebase.database();
+                    await db.ref('employees/' + empId + '/permissions').set(newPermissions);
+                    addHistory('User Permissions Updated', `Permissions modified for employee`);
+                };
+
+                return (
+                    <div className="p-6 bg-white rounded-lg shadow">
+                        <h2 className="text-2xl font-bold mb-4">User Management</h2>
+                        <div className="space-y-4">
+                            {employees.map(emp => (
+                                <div key={emp.id} className="border p-4 rounded">
+                                    <div className="flex justify-between items-start mb-2">
+                                        <div>
+                                            <h3 className="font-bold">{emp.name}</h3>
+                                            <p className="text-sm text-gray-600">Username: {emp.username}</p>
+                                            <p className="text-sm text-gray-600">Type: {emp.employeeType}</p>
+                                        </div>
+                                        <select
+                                            className="border p-2 rounded"
+                                            value={emp.role}
+                                            onChange={e => handleRoleChange(emp.id, e.target.value)}
+                                            disabled={emp.username === 'admin'}
+                                        >
+                                            <option value="user">User</option>
+                                            <option value="editor">Editor</option>
+                                            <option value="admin">Admin</option>
+                                        </select>
+                                    </div>
+                                    
+                                    {emp.role === 'editor' && (
+                                        <div className="mt-2 space-y-1">
+                                            <p className="text-sm font-semibold">Permissions:</p>
+                                            {['house_stock', 'allocate_stock', 'sold_retailer', 'view_all_stock'].map(perm => (
+                                                <label key={perm} className="flex items-center gap-2 text-sm">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={(emp.permissions || []).includes(perm)}
+                                                        onChange={() => handlePermissionToggle(emp.id, perm)}
+                                                    />
+                                                    {perm.replace(/_/g, ' ').toUpperCase()}
+                                                </label>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            };
+
+            const BackupRestore = () => {
+                const handleBackup = async () => {
+                    const db = firebase.database();
+                    const snapshot = await db.ref().once('value');
+                    const backup = {
+                        data: snapshot.val(),
+                        backupDate: new Date().toISOString()
+                    };
+                    
+                    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `firebase_backup_${new Date().toISOString().split('T')[0]}.json`;
+                    a.click();
+                    addHistory('Backup Created', 'Full database backup downloaded');
+                };
+
+                const handleRestore = (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = async (event) => {
+                            try {
+                                const backup = JSON.parse(event.target.result);
+                                if (confirm('This will overwrite all current data. Continue?')) {
+                                    const db = firebase.database();
+                                    await db.ref().set(backup.data);
+                                    addHistory('Backup Restored', `From ${backup.backupDate}`);
+                                    alert('Backup restored successfully. Page will reload.');
+                                    window.location.reload();
+                                }
+                            } catch (error) {
+                                alert('Invalid backup file: ' + error.message);
+                            }
+                        };
+                        reader.readAsText(file);
+                    }
+                };
+
+                return (
+                    <div className="p-6 bg-white rounded-lg shadow">
+                        <h2 className="text-2xl font-bold mb-4">Backup & Restore</h2>
+                        <div className="space-y-4">
+                            <button className="bg-blue-600 text-white px-6 py-3 rounded hover:bg-blue-700 w-full" onClick={handleBackup}>
+                                Download Full Backup
+                            </button>
+                            
+                            <div>
+                                <label className="bg-green-600 text-white px-6 py-3 rounded hover:bg-green-700 cursor-pointer flex items-center justify-center w-full">
+                                    Restore from Backup
+                                    <input type="file" accept=".json" className="hidden" onChange={handleRestore} />
+                                </label>
+                            </div>
+
+                            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded">
+                                <p className="text-sm text-yellow-800">
+                                    <strong>Note:</strong> Backup includes all employees, stock, and history. 
+                                    Restoring will replace all current data. Always keep backups in a safe location.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            if (!firebaseReady) {
+                return <FirebaseSetup onConfigured={() => setFirebaseReady(true)} />;
+            }
+
+            if (loading) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center">
+                        <div className="text-xl">Loading...</div>
+                    </div>
+                );
+            }
+
+            if (!currentUser) {
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                        <div className="bg-white p-8 rounded-lg shadow-2xl w-96">
+                            <h1 className="text-3xl font-bold text-center mb-6 text-gray-800">SIM Inventory System</h1>
+                            <div className="space-y-4">
+                                <input className="w-full border p-3 rounded" placeholder="Username" value={loginForm.username} onChange={e => setLoginForm({...loginForm, username: e.target.value})} onKeyPress={e => e.key === 'Enter' && handleLogin()} />
+                                <input className="w-full border p-3 rounded" type="password" placeholder="Password" value={loginForm.password} onChange={e => setLoginForm({...loginForm, password: e.target.value})} onKeyPress={e => e.key === 'Enter' && handleLogin()} />
+                                <button className="w-full bg-blue-600 text-white p-3 rounded hover:bg-blue-700 font-semibold" onClick={handleLogin}>Login</button>
+                                <p className="text-xs text-gray-500 text-center mt-4">Default: admin / admin123</p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const canAccess = (feature) => {
+                if (currentUser.role === 'admin') return true;
+                if (currentUser.role === 'editor') return currentUser.permissions?.includes(feature);
+                return false;
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-100">
+                    <div className="bg-blue-600 text-white p-4 flex justify-between items-center">
+                        <h1 className="text-2xl font-bold">SIM Inventory Management</h1>
+                        <div className="flex items-center gap-4">
+                            <span className="text-sm">{currentUser.name} ({currentUser.role})</span>
+                            <button className="bg-red-500 px-4 py-2 rounded hover:bg-red-600" onClick={handleLogout}>Logout</button>
+                        </div>
+                    </div>
+
+                    <div className="flex">
+                        <div className="w-64 bg-white shadow-lg min-h-screen p-4">
+                            <nav className="space-y-2">
+                                <button className={`w-full text-left p-3 rounded ${activeTab === 'dashboard' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('dashboard')}>Dashboard</button>
+                                {canAccess('employee_reg') && <button className={`w-full text-left p-3 rounded ${activeTab === 'employees' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('employees')}>Employees</button>}
+                                {canAccess('house_stock') && <button className={`w-full text-left p-3 rounded ${activeTab === 'categories' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('categories')}>Categories</button>}
+                                {canAccess('house_stock') && <button className={`w-full text-left p-3 rounded ${activeTab === 'house_stock' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('house_stock')}>Add House Stock</button>}
+                                {canAccess('house_stock') && <button className={`w-full text-left p-3 rounded ${activeTab === 'view_house' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('view_house')}>View House Stock</button>}
+                                {canAccess('allocate_stock') && <button className={`w-full text-left p-3 rounded ${activeTab === 'allocate' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('allocate')}>Allocate Stock</button>}
+                                {canAccess('view_all_stock') && <button className={`w-full text-left p-3 rounded ${activeTab === 'view_emp' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('view_emp')}>View Employee Stock</button>}
+                                <button className={`w-full text-left p-3 rounded ${activeTab === 'my_stock' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('my_stock')}>My Stock</button>
+                                {canAccess('sold_retailer') && <button className={`w-full text-left p-3 rounded ${activeTab === 'sell' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('sell')}>Sell to Retailer</button>}
+                                {canAccess('view_all_stock') && <button className={`w-full text-left p-3 rounded ${activeTab === 'view_sold' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('view_sold')}>View Sold Items</button>}
+                                <button className={`w-full text-left p-3 rounded ${activeTab === 'history' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('history')}>History</button>
+                                {currentUser.role === 'admin' && <button className={`w-full text-left p-3 rounded ${activeTab === 'users' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('users')}>User Management</button>}
+                                {currentUser.role === 'admin' && <button className={`w-full text-left p-3 rounded ${activeTab === 'backup' ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`} onClick={() => setActiveTab('backup')}>Backup & Restore</button>}
+                            </nav>
+                        </div>
+
+                        <div className="flex-1 p-6">
+                            {activeTab === 'dashboard' && <Dashboard />}
+                            {activeTab === 'employees' && <EmployeeRegistration />}
+                            {activeTab === 'categories' && <CategoryManagement />}
+                            {activeTab === 'house_stock' && <StockManagement />}
+                            {activeTab === 'view_house' && <ViewStock stockType="house" />}
+                            {activeTab === 'allocate' && <StockAllocation />}
+                            {activeTab === 'view_emp' && <ViewStock stockType="employee" />}
+                            {activeTab === 'my_stock' && <ViewStock stockType="mystock" />}
+                            {activeTab === 'sell' && <SellToRetailer />}
+                            {activeTab === 'view_sold' && <ViewStock stockType="sold" />}
+                            {activeTab === 'history' && <HistoryView />}
+                            {activeTab === 'users' && <UserManagement />}
+                            {activeTab === 'backup' && <BackupRestore />}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
